@@ -7,7 +7,7 @@
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
-    <string>com.mike.snapmark</string>
+    <string>com.snapmark.app</string>
     <key>CFBundleName</key>
     <string>Snapmark</string>
     <key>CFBundlePackageType</key>

@@ -55,7 +55,7 @@ macOS requires Screen Recording access for any screenshot tool. The first captur
 Because the app is ad-hoc signed (no paid Apple Developer certificate), its signing identity changes on every rebuild during development. If capture stops working after a rebuild even though the permission looks enabled, reset it and let it re-prompt:
 
 ```bash
-tccutil reset ScreenCapture com.mike.snapmark
+tccutil reset ScreenCapture com.snapmark.app
 ```
 
 Then quit, relaunch, and grant the permission again.

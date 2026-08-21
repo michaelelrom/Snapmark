@@ -19,11 +19,17 @@ codesign --force --deep --sign - "$APP"
 echo ""
 echo "Built $APP"
 
-# Keep the /Applications copy in sync so there's only ever one real place to launch from.
+# Exactly one installed copy exists at a time — two bundles sharing the same
+# CFBundleIdentifier confuses Launch Services/TCC about which one owns a
+# permission grant. So this moves the build into /Applications rather than
+# leaving a duplicate behind in the project folder.
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/LaunchServices.framework/Versions/A/Support/lsregister
 if [ -d "/Applications/Snapmark.app" ] || [ -w "/Applications" ]; then
+    "$LSREGISTER" -u "/Applications/Snapmark.app" >/dev/null 2>&1 || true
     rm -rf "/Applications/Snapmark.app"
-    cp -R "$APP" "/Applications/Snapmark.app"
-    echo "Synced to /Applications/Snapmark.app"
+    mv "$APP" "/Applications/Snapmark.app"
+    "$LSREGISTER" -f "/Applications/Snapmark.app" >/dev/null 2>&1 || true
+    echo "Moved to /Applications/Snapmark.app"
     echo "Run it with: open /Applications/Snapmark.app"
 else
     echo "Run it with: open $APP"

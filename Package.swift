@@ -11,7 +11,6 @@ let package = Package(
             name: "Snapmark",
             linkerSettings: [
                 .linkedFramework("AppKit"),
-                .linkedFramework("ScreenCaptureKit"),
                 .linkedFramework("Carbon"),
                 .linkedFramework("CoreGraphics"),
                 .linkedFramework("CoreImage"),

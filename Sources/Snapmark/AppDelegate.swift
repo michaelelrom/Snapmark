@@ -99,7 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func beginRegionCapture() {
         guard overlayWindow == nil else { return }
-        CaptureManager.captureScreenUnderCursor { [weak self] cgImage, screen in
+        activateThenCapture { [weak self] cgImage, screen in
             guard let self, let cgImage, let screen else { return }
             self.presentSelectionOverlay(cgImage: cgImage, screen: screen)
         }
@@ -107,9 +107,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func beginFullScreenCapture() {
         guard overlayWindow == nil else { return }
-        CaptureManager.captureScreenUnderCursor { [weak self] cgImage, screen in
+        activateThenCapture { [weak self] cgImage, screen in
             guard let self, let cgImage, let screen else { return }
             self.presentAnnotation(image: CaptureManager.fullImage(cgImage, on: screen))
+        }
+    }
+
+    /// TCC refuses to present the screen-recording consent prompt ("does not
+    /// allow prompting") to a background/accessory app with no active
+    /// foreground UI context. Activating the app first — and giving that a
+    /// beat to actually take effect — gives it that context.
+    private func activateThenCapture(completion: @escaping (CGImage?, NSScreen?) -> Void) {
+        NSApp.activate(ignoringOtherApps: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            CaptureManager.captureScreenUnderCursor(completion: completion)
         }
     }
 

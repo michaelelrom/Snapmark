@@ -1,5 +1,5 @@
-import ScreenCaptureKit
 import AppKit
+import CoreGraphics
 
 extension NSScreen {
     var displayID: CGDirectDisplayID {
@@ -9,6 +9,14 @@ extension NSScreen {
 
 enum CaptureManager {
     /// Captures the full display under the current mouse cursor.
+    ///
+    /// Uses the classic `CGDisplayCreateImage` API rather than ScreenCaptureKit's
+    /// `SCShareableContent`. The latter's TCC check is mediated through Apple's
+    /// `replayd` daemon, which — for ad-hoc-signed apps — was observed to return
+    /// "does not allow prompting; returning denied" and never show the system
+    /// permission dialog or list the app in Screen Recording settings at all.
+    /// CGDisplayCreateImage's TCC check talks directly to tccd from this
+    /// process, which reliably prompts and registers.
     static func captureScreenUnderCursor(completion: @escaping (CGImage?, NSScreen?) -> Void) {
         let mouseLocation = NSEvent.mouseLocation
         guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouseLocation, $0.frame, false) }) ?? NSScreen.main else {
@@ -16,28 +24,10 @@ enum CaptureManager {
             return
         }
 
-        Task {
-            do {
-                let content = try await SCShareableContent.current
-                guard let scDisplay = content.displays.first(where: { $0.displayID == screen.displayID }) else {
-                    await MainActor.run { completion(nil, nil) }
-                    return
-                }
-
-                let filter = SCContentFilter(display: scDisplay, excludingWindows: [])
-                let config = SCStreamConfiguration()
-                let scale = screen.backingScaleFactor
-                config.width = Int(screen.frame.width * scale)
-                config.height = Int(screen.frame.height * scale)
-                config.showsCursor = false
-                config.scalesToFit = false
-
-                let cgImage = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
-                await MainActor.run { completion(cgImage, screen) }
-            } catch {
-                NSLog("Snapmark: screen capture failed - \(error)")
-                await MainActor.run { completion(nil, nil) }
-            }
+        let displayID = screen.displayID
+        DispatchQueue.global(qos: .userInitiated).async {
+            let cgImage = CGDisplayCreateImage(displayID)
+            DispatchQueue.main.async { completion(cgImage, screen) }
         }
     }
 

@@ -1,0 +1,5 @@
+.build/
+Snapmark.app/
+.DS_Store
+*.swiftpm
+.swiftpm/

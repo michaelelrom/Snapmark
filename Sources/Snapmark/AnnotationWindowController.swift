@@ -75,10 +75,15 @@ final class AnnotationWindowController: NSWindowController, NSWindowDelegate {
     }
 
     private func copyToClipboard() {
-        let image = canvasView.renderComposedImage()
+        // Writing the NSImage directly defaults to TIFF as its pasteboard
+        // representation; write PNG explicitly instead since that's what
+        // other apps save/paste as by default.
+        guard let pngData = canvasView.renderComposedImage().pngData() else { return }
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
-        pasteboard.writeObjects([image])
+        let item = NSPasteboardItem()
+        item.setData(pngData, forType: .png)
+        pasteboard.writeObjects([item])
         close()
     }
 

@@ -50,9 +50,23 @@ open /Applications/Snapmark.app
 
 ## Screen Recording permission
 
-macOS requires Screen Recording access for any screenshot tool. The first capture attempt triggers a system prompt — grant it in **System Settings → Privacy & Security → Screen Recording**, then quit and relaunch Snapmark.
+macOS requires Screen Recording access for any screenshot tool. The first capture attempt should trigger a system prompt — grant it in **System Settings → Privacy & Security → Screen Recording**, then quit and relaunch Snapmark.
 
-Because the app is ad-hoc signed (no paid Apple Developer certificate), its signing identity changes on every rebuild during development. If capture stops working after a rebuild even though the permission looks enabled, reset it and let it re-prompt:
+### On a managed (MDM) Mac: the prompt may never appear
+
+On a corporate/IT-managed Mac (e.g. enrolled in Kandji, Jamf, etc.), the automatic permission-request prompt can be silently blocked — `log show` will show `Service kTCCServiceScreenCapture does not allow prompting; returning denied`, and the app never appears in the Screen Recording list to grant manually via a toggle either. This isn't a bug in Snapmark: many MDM security policies block apps from *programmatically requesting* sensitive permissions (to prevent apps from popping surprise consent dialogs), while still allowing a user to *manually* pre-approve an app instead.
+
+The fix: add Snapmark yourself rather than waiting for the prompt.
+1. Open **System Settings → Privacy & Security → Screen Recording**.
+2. Click the **+** button under the app list.
+3. Navigate to and select `/Applications/Snapmark.app`.
+4. Toggle it on, then quit and relaunch Snapmark.
+
+This works even though the app is only ad-hoc signed — no need for a paid Apple Developer ID just to get past this. (If you'd rather have IT allow-list it centrally instead — e.g. for a work Mac where you don't want to manage this per-rebuild — that requires the app to be signed with a stable Developer ID identity, since ad-hoc signatures change on every rebuild and can't be pinned to a policy reliably.)
+
+### Ad-hoc signing and rebuilds
+
+Because the app is ad-hoc signed (no paid Apple Developer certificate), its signing identity changes on every rebuild during development. If capture stops working after a rebuild even though the permission looks enabled, reset it and re-grant (re-adding it manually via **+** if the prompt route is blocked, as above):
 
 ```bash
 tccutil reset ScreenCapture com.snapmark.app
@@ -73,7 +87,7 @@ Snapmark/
     main.swift                      — NSApplication bootstrap
     AppDelegate.swift               — status item, menu, hotkeys, capture orchestration
     HotKey.swift                    — Carbon global hotkey wrapper
-    CaptureManager.swift            — ScreenCaptureKit capture + cropping
+    CaptureManager.swift            — CGDisplayCreateImage capture + cropping
     SelectionOverlayWindow.swift    — full-screen drag-to-select overlay
     AnnotationWindowController.swift— editor window (toolbar + canvas)
     AnnotationCanvasView.swift      — drawing, tool behavior, keyboard shortcuts
